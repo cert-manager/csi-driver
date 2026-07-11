@@ -435,6 +435,14 @@ Optional additional annotations to add to the csi-driver pods.
 > ```
 
 Optional additional labels to add to the csi-driver pods. On a key collision these win over commonLabels, except for the selector labels listed under commonLabels, which cannot be overridden.
+#### **automountServiceAccountToken** ~ `bool`
+> Default value:
+> ```yaml
+> true
+> ```
+
+Automounting API credentials for the csi-driver pod.
+
 #### **resources** ~ `object`
 > Default value:
 > ```yaml
