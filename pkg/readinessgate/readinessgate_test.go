@@ -23,7 +23,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	corev1listers "k8s.io/client-go/listers/core/v1"
 	"k8s.io/client-go/tools/cache"
 
@@ -366,7 +365,7 @@ func Test_podAnnotationGate(t *testing.T) {
 			gate, err := podAnnotationGate(tc.key)
 			require.NoError(t, err)
 
-			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Annotations: tc.annotations}}
+			pod := &corev1.Pod{Annotations: tc.annotations}
 			ready, reason := gate(pod)
 
 			assert.Equal(t, tc.wantReady, ready)
@@ -390,10 +389,8 @@ func Test_podAnnotationGate_emptyValueShouldNotPass(t *testing.T) {
 	require.NoError(t, err)
 
 	pod := &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{
-			Annotations: map[string]string{
-				"k8s.v1.cni.cncf.io/networks-status": "", // key present, value empty
-			},
+		Annotations: map[string]string{
+			"k8s.v1.cni.cncf.io/networks-status": "", // key present, value empty
 		},
 	}
 
@@ -415,12 +412,12 @@ func Test_NewReadyToRequestFunc(t *testing.T) {
 	}
 
 	podWithIPv6 := &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: podNamespace},
-		Status:     corev1.PodStatus{PodIPs: []corev1.PodIP{{IP: "10.0.0.1"}, {IP: "fd00::1"}}},
+		Name: podName, Namespace: podNamespace,
+		Status: corev1.PodStatus{PodIPs: []corev1.PodIP{{IP: "10.0.0.1"}, {IP: "fd00::1"}}},
 	}
 	podNoIPs := &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: podNamespace},
-		Status:     corev1.PodStatus{},
+		Name: podName, Namespace: podNamespace,
+		Status: corev1.PodStatus{},
 	}
 
 	tests := map[string]struct {
@@ -477,11 +474,9 @@ func Test_NewReadyToRequestFunc(t *testing.T) {
 				},
 			},
 			pod: &corev1.Pod{
-				ObjectMeta: metav1.ObjectMeta{
-					Name:        podName,
-					Namespace:   podNamespace,
-					Annotations: map[string]string{"my-annotation": "present"},
-				},
+				Name:        podName,
+				Namespace:   podNamespace,
+				Annotations: map[string]string{"my-annotation": "present"},
 				Status: corev1.PodStatus{
 					PodIPs: []corev1.PodIP{{IP: "fd00::1"}},
 				},
@@ -503,15 +498,15 @@ func Test_NewReadyToRequestFunc(t *testing.T) {
 				},
 			},
 			pod: &corev1.Pod{
-				ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: podNamespace},
-				Status:     corev1.PodStatus{PodIPs: []corev1.PodIP{{IP: "fd00::1"}}},
+				Name: podName, Namespace: podNamespace,
+				Status: corev1.PodStatus{PodIPs: []corev1.PodIP{{IP: "fd00::1"}}},
 			},
 			specs:     []string{"pod-ip:ipv6", "pod-annotation:missing-annotation"},
 			wantReady: false,
 		},
 		"all gates fail returns all reasons": {
 			meta:       validMeta,
-			pod:        &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: podNamespace}},
+			pod:        &corev1.Pod{Name: podName, Namespace: podNamespace},
 			specs:      []string{"pod-ip:ipv6", "pod-annotation:missing-annotation"},
 			wantReady:  false,
 			wantReason: `pod has no ipv6 address yet; pod does not yet have annotation "missing-annotation" with a non-empty value`,
