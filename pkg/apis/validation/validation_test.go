@@ -438,6 +438,47 @@ func Test_keyValue(t *testing.T) {
 			expErr: field.ErrorList{field.Invalid(field.NewPath("my-pkcs.csi.cert-manager.io/key-size"), "1", "size must be empty when using Ed25519 as the key algorithm")},
 		},
 
+		"MLDSA with PKCS1 should error": {
+			attrs: map[string]string{
+				csiapi.KeyAlgorithmKey: string(cmapi.MLDSAKeyAlgorithm),
+				csiapi.KeyEncodingKey:  string(cmapi.PKCS1),
+				csiapi.KeySizeKey:      "44",
+			},
+			expErr: field.ErrorList{field.Invalid(field.NewPath("my-pkcs.csi.cert-manager.io/key-encoding"), "PKCS1", "pkcs1 cannot be used with mldsa. use pkcs8 or pkcs12 instead")},
+		},
+		"MLDSA with PKCS8 and size 44 should not error": {
+			attrs: map[string]string{
+				csiapi.KeyAlgorithmKey: string(cmapi.MLDSAKeyAlgorithm),
+				csiapi.KeyEncodingKey:  string(cmapi.PKCS8),
+				csiapi.KeySizeKey:      "44",
+			},
+			expErr: nil,
+		},
+		"MLDSA with PKCS8 and size 65 should not error": {
+			attrs: map[string]string{
+				csiapi.KeyAlgorithmKey: string(cmapi.MLDSAKeyAlgorithm),
+				csiapi.KeyEncodingKey:  string(cmapi.PKCS8),
+				csiapi.KeySizeKey:      "65",
+			},
+			expErr: nil,
+		},
+		"MLDSA with PKCS8 and size 87 should not error": {
+			attrs: map[string]string{
+				csiapi.KeyAlgorithmKey: string(cmapi.MLDSAKeyAlgorithm),
+				csiapi.KeyEncodingKey:  string(cmapi.PKCS8),
+				csiapi.KeySizeKey:      "87",
+			},
+			expErr: nil,
+		},
+		"MLDSA with unsupported size should error": {
+			attrs: map[string]string{
+				csiapi.KeyAlgorithmKey: string(cmapi.MLDSAKeyAlgorithm),
+				csiapi.KeyEncodingKey:  string(cmapi.PKCS8),
+				csiapi.KeySizeKey:      "256",
+			},
+			expErr: field.ErrorList{field.NotSupported(field.NewPath("my-pkcs.csi.cert-manager.io/key-size"), "256", []string{"44", "65", "87"})},
+		},
+
 		"missing encoding should error": {
 			attrs: map[string]string{
 				csiapi.KeyAlgorithmKey: "RSA",
@@ -458,18 +499,55 @@ func Test_keyValue(t *testing.T) {
 			attrs: map[string]string{
 				csiapi.KeyEncodingKey: string(cmapi.PKCS1),
 			},
-			expErr: field.ErrorList{field.NotSupported(field.NewPath("my-pkcs.csi.cert-manager.io/key-algorithm"), "", []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm})},
+			expErr: field.ErrorList{field.NotSupported(field.NewPath("my-pkcs.csi.cert-manager.io/key-algorithm"), "", []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm, cmapi.MLDSAKeyAlgorithm})},
 		},
 		"invalid algorithm should error": {
 			attrs: map[string]string{
 				csiapi.KeyEncodingKey:  string(cmapi.PKCS1),
 				csiapi.KeyAlgorithmKey: "bar",
 			},
-			expErr: field.ErrorList{field.NotSupported(field.NewPath("my-pkcs.csi.cert-manager.io/key-algorithm"), "bar", []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm})},
+			expErr: field.ErrorList{field.NotSupported(field.NewPath("my-pkcs.csi.cert-manager.io/key-algorithm"), "bar", []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm, cmapi.MLDSAKeyAlgorithm})},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			assert.Equal(t, test.expErr, keyValue(field.NewPath("my-pkcs"), test.attrs))
+		})
+	}
+}
+
+func Test_keyUsagesForKeyAlgorithm(t *testing.T) {
+	path := field.NewPath("key-usages")
+	for name, test := range map[string]struct {
+		alg    string
+		usages string
+		expErr field.ErrorList
+	}{
+		"RSA with key encipherment should not error": {
+			alg:    string(cmapi.RSAKeyAlgorithm),
+			usages: "digital signature,key encipherment",
+			expErr: nil,
+		},
+		"MLDSA with no usages should not error": {
+			alg:    string(cmapi.MLDSAKeyAlgorithm),
+			usages: "",
+			expErr: nil,
+		},
+		"MLDSA with signature and extended usages should not error": {
+			alg:    string(cmapi.MLDSAKeyAlgorithm),
+			usages: "digital signature, server auth,client auth",
+			expErr: nil,
+		},
+		"MLDSA with encipherment and key agreement usages should error": {
+			alg:    string(cmapi.MLDSAKeyAlgorithm),
+			usages: "digital signature,key encipherment, key agreement",
+			expErr: field.ErrorList{
+				field.Invalid(path, "key encipherment", "key usage is not allowed when using the MLDSA key algorithm"),
+				field.Invalid(path, "key agreement", "key usage is not allowed when using the MLDSA key algorithm"),
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, test.expErr, keyUsagesForKeyAlgorithm(path, test.alg, test.usages))
 		})
 	}
 }
