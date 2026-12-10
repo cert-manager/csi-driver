@@ -23,7 +23,6 @@ import (
 	cmmeta "github.com/cert-manager/cert-manager/pkg/apis/meta/v1"
 	crclientset "github.com/cert-manager/cert-manager/pkg/client/clientset/versioned"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/kubectl/pkg/scheme"
@@ -157,12 +156,10 @@ func (f *Framework) RandomPod() *corev1.Pod {
 	for i := range volumes {
 		volumes[i] = corev1.Volume{
 			Name: f.testdata.RandomName(),
-			VolumeSource: corev1.VolumeSource{
-				CSI: &corev1.CSIVolumeSource{
-					Driver:           csi.GroupName,
-					ReadOnly:         new(true),
-					VolumeAttributes: f.testdata.RandomVolumeAttributes(),
-				},
+			CSI: &corev1.CSIVolumeSource{
+				Driver:           csi.GroupName,
+				ReadOnly:         new(true),
+				VolumeAttributes: f.testdata.RandomVolumeAttributes(),
 			},
 		}
 	}
@@ -188,10 +185,8 @@ func (f *Framework) RandomPod() *corev1.Pod {
 	}
 
 	return &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: f.BaseName + "-",
-			Namespace:    f.Namespace.Name,
-		},
+		GenerateName: f.BaseName + "-",
+		Namespace:    f.Namespace.Name,
 		Spec: corev1.PodSpec{
 			Containers: containers,
 			Volumes:    volumes,

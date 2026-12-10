@@ -37,7 +37,7 @@ var _ = framework.CasesDescribe("Should correctly substitute out SANs with varia
 	setupPod := func(f *framework.Framework, annotations map[string]string) (*corev1.Pod, *cmapi.CertificateRequest) {
 		By("Creating a ServiceAccount")
 		testServiceAccount, err := f.KubeClientSet.CoreV1().ServiceAccounts(f.Namespace.Name).Create(context.TODO(), &corev1.ServiceAccount{
-			ObjectMeta: metav1.ObjectMeta{GenerateName: f.BaseName + "-", Namespace: f.Namespace.Name},
+			GenerateName: f.BaseName + "-", Namespace: f.Namespace.Name,
 		}, metav1.CreateOptions{})
 		Expect(err).NotTo(HaveOccurred())
 
