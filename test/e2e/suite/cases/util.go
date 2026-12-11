@@ -18,7 +18,6 @@ package cases
 
 import (
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/cert-manager/csi-driver/test/e2e/framework"
 )
@@ -26,20 +25,16 @@ import (
 func basePod(f *framework.Framework, csiAttributes map[string]string) (corev1.Volume, *corev1.Pod) {
 	volume := corev1.Volume{
 		Name: "tls",
-		VolumeSource: corev1.VolumeSource{
-			CSI: &corev1.CSIVolumeSource{
-				Driver:           "csi.cert-manager.io",
-				ReadOnly:         new(true),
-				VolumeAttributes: csiAttributes,
-			},
+		CSI: &corev1.CSIVolumeSource{
+			Driver:           "csi.cert-manager.io",
+			ReadOnly:         new(true),
+			VolumeAttributes: csiAttributes,
 		},
 	}
 
 	return volume, &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: f.BaseName + "-",
-			Namespace:    f.Namespace.Name,
-		},
+		GenerateName: f.BaseName + "-",
+		Namespace:    f.Namespace.Name,
 		Spec: corev1.PodSpec{
 			Containers: []corev1.Container{
 				{
