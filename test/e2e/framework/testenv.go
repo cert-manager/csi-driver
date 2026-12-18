@@ -94,9 +94,7 @@ tSK2ayFX1wQ3PuEmewAogy/20tWo80cr556AXA62Utl2PzLK30Db8w==
 // CreateKubeNamespace creates a new Kubernetes Namespace for a test.
 func (f *Framework) CreateKubeNamespace(baseName string) (*corev1.Namespace, error) {
 	ns := &corev1.Namespace{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: fmt.Sprintf("e2e-cert-manager-csi-driver-tests-%v-", baseName),
-		},
+		GenerateName: fmt.Sprintf("e2e-cert-manager-csi-driver-tests-%v-", baseName),
 	}
 
 	return f.KubeClientSet.CoreV1().Namespaces().Create(context.TODO(), ns, metav1.CreateOptions{})
@@ -105,10 +103,8 @@ func (f *Framework) CreateKubeNamespace(baseName string) (*corev1.Namespace, err
 // CreateCAIssuer creates a CA issuer used for creating certificates
 func (f *Framework) CreateCAIssuer(namespace, baseName string) (cmmeta.IssuerReference, error) {
 	sec, err := f.KubeClientSet.CoreV1().Secrets(namespace).Create(context.TODO(), &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: baseName + "-",
-			Namespace:    namespace,
-		},
+		GenerateName: baseName + "-",
+		Namespace:    namespace,
 		Data: map[string][]byte{
 			corev1.TLSCertKey:       []byte(rootCert),
 			corev1.TLSPrivateKeyKey: []byte(rootKey),
@@ -119,10 +115,8 @@ func (f *Framework) CreateCAIssuer(namespace, baseName string) (cmmeta.IssuerRef
 	}
 
 	issuer, err := f.CertManagerClientSet.CertmanagerV1().Issuers(namespace).Create(context.TODO(), &cmapi.Issuer{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: "ca-issuer-",
-			Namespace:    namespace,
-		},
+		GenerateName: "ca-issuer-",
+		Namespace:    namespace,
 		Spec: cmapi.IssuerSpec{
 			IssuerConfig: cmapi.IssuerConfig{
 				CA: &cmapi.CAIssuer{
@@ -145,10 +139,8 @@ func (f *Framework) CreateCAIssuer(namespace, baseName string) (cmmeta.IssuerRef
 // CreateCAClusterIssuer creates a CA cluster issuer used for creating certificates
 func (f *Framework) CreateCAClusterIssuer(baseName string) (cmmeta.IssuerReference, error) {
 	sec, err := f.KubeClientSet.CoreV1().Secrets("cert-manager").Create(context.TODO(), &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: baseName + "-",
-			Namespace:    "cert-manager",
-		},
+		GenerateName: baseName + "-",
+		Namespace:    "cert-manager",
 		Data: map[string][]byte{
 			corev1.TLSCertKey:       []byte(rootCert),
 			corev1.TLSPrivateKeyKey: []byte(rootKey),
@@ -159,9 +151,7 @@ func (f *Framework) CreateCAClusterIssuer(baseName string) (cmmeta.IssuerReferen
 	}
 
 	issuer, err := f.CertManagerClientSet.CertmanagerV1().ClusterIssuers().Create(context.TODO(), &cmapi.ClusterIssuer{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: "ca-clusterissuer-",
-		},
+		GenerateName: "ca-clusterissuer-",
 		Spec: cmapi.IssuerSpec{
 			IssuerConfig: cmapi.IssuerConfig{
 				CA: &cmapi.CAIssuer{
