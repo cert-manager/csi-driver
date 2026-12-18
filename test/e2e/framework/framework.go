@@ -157,12 +157,10 @@ func (f *Framework) RandomPod() *corev1.Pod {
 	for i := range volumes {
 		volumes[i] = corev1.Volume{
 			Name: f.testdata.RandomName(),
-			VolumeSource: corev1.VolumeSource{
-				CSI: &corev1.CSIVolumeSource{
-					Driver:           csi.GroupName,
-					ReadOnly:         new(true),
-					VolumeAttributes: f.testdata.RandomVolumeAttributes(),
-				},
+			CSI: &corev1.CSIVolumeSource{
+				Driver:           csi.GroupName,
+				ReadOnly:         new(true),
+				VolumeAttributes: f.testdata.RandomVolumeAttributes(),
 			},
 		}
 	}
@@ -188,10 +186,8 @@ func (f *Framework) RandomPod() *corev1.Pod {
 	}
 
 	return &corev1.Pod{
-		ObjectMeta: metav1.ObjectMeta{
-			GenerateName: f.BaseName + "-",
-			Namespace:    f.Namespace.Name,
-		},
+		GenerateName: f.BaseName + "-",
+		Namespace:    f.Namespace.Name,
 		Spec: corev1.PodSpec{
 			Containers: containers,
 			Volumes:    volumes,
