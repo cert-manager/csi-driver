@@ -18,10 +18,12 @@ package defaults
 
 import (
 	"maps"
+	"strconv"
 	"strings"
 
 	"github.com/cert-manager/cert-manager/pkg/apis/certmanager"
 	cmapi "github.com/cert-manager/cert-manager/pkg/apis/certmanager/v1"
+	"github.com/cert-manager/cert-manager/pkg/util/pki"
 
 	csiapi "github.com/cert-manager/csi-driver/pkg/apis/v1alpha1"
 )
@@ -47,7 +49,7 @@ func SetDefaultAttributes(attrOriginal map[string]string) (map[string]string, er
 		// match the constants, no matter what form it was in.
 		//
 		// This allows users to use lower, upper, and mixed case values instead
-		// of needing to match the constants (RSA, ECDSA, Ed25519) exactly.
+		// of needing to match the constants (RSA, ECDSA, Ed25519, MLDSA) exactly.
 		switch {
 		case strings.EqualFold(alg, "rsa"):
 			attr[csiapi.KeyAlgorithmKey] = string(cmapi.RSAKeyAlgorithm)
@@ -55,6 +57,8 @@ func SetDefaultAttributes(attrOriginal map[string]string) (map[string]string, er
 			attr[csiapi.KeyAlgorithmKey] = string(cmapi.ECDSAKeyAlgorithm)
 		case strings.EqualFold(alg, "ed25519"):
 			attr[csiapi.KeyAlgorithmKey] = string(cmapi.Ed25519KeyAlgorithm)
+		case strings.EqualFold(alg, "mldsa"):
+			attr[csiapi.KeyAlgorithmKey] = string(cmapi.MLDSAKeyAlgorithm)
 		}
 	} else {
 		// Default the algorithm since it is unset.
@@ -86,13 +90,26 @@ func SetDefaultAttributes(attrOriginal map[string]string) (map[string]string, er
 	case string(cmapi.Ed25519KeyAlgorithm):
 		setDefaultIfEmpty(attr, csiapi.KeyEncodingKey, "PKCS8")
 		// No size is needed for Ed25519
+	case string(cmapi.MLDSAKeyAlgorithm):
+		setDefaultIfEmpty(attr, csiapi.KeyEncodingKey, "PKCS8")
+		setDefaultIfEmpty(attr, csiapi.KeySizeKey, strconv.Itoa(pki.MLDSA44))
 	}
 
-	setDefaultIfEmpty(attr, csiapi.KeyUsagesKey, strings.Join([]string{string(cmapi.UsageDigitalSignature), string(cmapi.UsageKeyEncipherment)}, ","))
+	setDefaultIfEmpty(attr, csiapi.KeyUsagesKey, defaultKeyUsages(attr[csiapi.KeyAlgorithmKey]))
 
 	setDefaultKeyStorePKCS12(attr)
 
 	return attr, nil
+}
+
+// defaultKeyUsages returns the default key usages for the given key algorithm.
+// RFC 9881 Section 5 forbids key encipherment for ML-DSA keys, so they default
+// to digital signature only. Defaults for other algorithms are unchanged.
+func defaultKeyUsages(alg string) string {
+	if alg == string(cmapi.MLDSAKeyAlgorithm) {
+		return string(cmapi.UsageDigitalSignature)
+	}
+	return strings.Join([]string{string(cmapi.UsageDigitalSignature), string(cmapi.UsageKeyEncipherment)}, ",")
 }
 
 func setDefaultIfEmpty(attr map[string]string, k, v string) {
