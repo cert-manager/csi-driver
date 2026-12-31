@@ -6,7 +6,7 @@ require (
 	github.com/cert-manager/cert-manager v1.22.0
 	github.com/cert-manager/csi-lib v0.12.0
 	github.com/go-logr/logr v1.4.4
-	github.com/onsi/ginkgo/v2 v2.40.5
+	github.com/onsi/ginkgo/v2 v2.41.0
 	github.com/onsi/gomega v1.47.6
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
