@@ -61,6 +61,7 @@ test-e2e: test-e2e-deps | kind-cluster $(NEEDS_GOTESTSUM) $(NEEDS_KUBECTL) $(ART
 	$(GOTESTSUM) \
 		--junitfile=$(ARTIFACTS)/junit-go-e2e.xml \
 		-- \
+		-tags=e2e \
 		./test/e2e/suite/ \
 		-- \
 		-ldflags $(go_manager_ldflags)
