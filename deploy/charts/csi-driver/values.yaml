@@ -306,6 +306,10 @@ podAnnotations: {}
 # labels listed under commonLabels, which cannot be overridden.
 podLabels: {}
 
+# Automounting API credentials for the csi-driver pod.
+# +docs:property
+automountServiceAccountToken: true
+
 # Kubernetes pod resources requests/limits for cert-manager-csi-driver.
 #
 # For example:
