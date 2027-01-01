@@ -105,8 +105,18 @@ func newKey(attrs map[string]string) (crypto.PrivateKey, error) {
 	case string(cmapi.Ed25519KeyAlgorithm):
 		_, privateKey, err := ed25519.GenerateKey(rand.Reader)
 		return privateKey, err
+	case string(cmapi.MLDSAKeyAlgorithm):
+		size, err := strconv.Atoi(attrs[csiapi.KeySizeKey])
+		if err != nil {
+			return nil, err
+		}
+		params, err := pki.MLDSAParametersForSize(size)
+		if err != nil {
+			return nil, err
+		}
+		return pki.GenerateMLDSAPrivateKey(params)
 	default:
-		validValues := []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm}
+		validValues := []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm, cmapi.MLDSAKeyAlgorithm}
 		quotedValues := make([]string, len(validValues))
 		for i, v := range validValues {
 			quotedValues[i] = strconv.Quote(fmt.Sprint(v))

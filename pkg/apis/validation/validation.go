@@ -17,6 +17,7 @@ limitations under the License.
 package validation
 
 import (
+	"crypto/x509"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -47,6 +48,7 @@ func ValidateAttributes(attr map[string]string) field.ErrorList {
 	el = append(el, durationParse(path.Child(csiapi.DurationKey), attr[csiapi.DurationKey])...)
 
 	el = append(el, keyUsages(path.Child(csiapi.KeyUsagesKey), attr[csiapi.KeyUsagesKey])...)
+	el = append(el, keyUsagesForKeyAlgorithm(path.Child(csiapi.KeyUsagesKey), attr[csiapi.KeyAlgorithmKey], attr[csiapi.KeyUsagesKey])...)
 
 	el = append(el, filename(path.Child(csiapi.CAFileKey), attr[csiapi.CAFileKey])...)
 	el = append(el, filename(path.Child(csiapi.CertFileKey), attr[csiapi.CertFileKey])...)
@@ -89,6 +91,25 @@ func keyUsages(path *field.Path, ss string) field.ErrorList {
 			if _, ok := cmapiutil.KeyUsageType(cmapi.KeyUsage(trimedUsage)); !ok {
 				el = append(el, field.Invalid(path, trimedUsage, "not a valid key usage"))
 			}
+		}
+	}
+
+	return el
+}
+
+// keyUsagesForKeyAlgorithm ensures that no key usage is requested which is
+// forbidden for the key algorithm. RFC 9881 Section 5 forbids the encipherment
+// and key agreement usages for ML-DSA keys.
+func keyUsagesForKeyAlgorithm(path *field.Path, alg, ss string) field.ErrorList {
+	if alg != string(cmapi.MLDSAKeyAlgorithm) || len(ss) == 0 {
+		return nil
+	}
+
+	var el field.ErrorList
+	for usage := range strings.SplitSeq(ss, ",") {
+		trimedUsage := strings.TrimSpace(usage)
+		if !pki.KeyUsageAllowedForPublicKeyAlgorithm(cmapi.KeyUsage(trimedUsage), x509.MLDSA) {
+			el = append(el, field.Invalid(path, trimedUsage, "key usage is not allowed when using the MLDSA key algorithm"))
 		}
 	}
 
@@ -158,8 +179,23 @@ func keyValue(path *field.Path, attr map[string]string) field.ErrorList {
 		if size != "" {
 			return field.ErrorList{field.Invalid(sizePath, size, "size must be empty when using Ed25519 as the key algorithm")}
 		}
+	case string(cmapi.MLDSAKeyAlgorithm):
+		if encoding == string(cmapi.PKCS1) {
+			return field.ErrorList{field.Invalid(encodingPath, encoding, "pkcs1 cannot be used with mldsa. use pkcs8 or pkcs12 instead")}
+		}
+		s, err := strconv.Atoi(size)
+		if err != nil {
+			return field.ErrorList{field.Invalid(sizePath, size, err.Error())}
+		}
+		switch s {
+		case pki.MLDSA44:
+		case pki.MLDSA65:
+		case pki.MLDSA87:
+		default:
+			return field.ErrorList{field.NotSupported(sizePath, size, []string{strconv.Itoa(pki.MLDSA44), strconv.Itoa(pki.MLDSA65), strconv.Itoa(pki.MLDSA87)})}
+		}
 	default:
-		return field.ErrorList{field.NotSupported(algPath, alg, []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm})}
+		return field.ErrorList{field.NotSupported(algPath, alg, []cmapi.PrivateKeyAlgorithm{cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm, cmapi.MLDSAKeyAlgorithm})}
 	}
 
 	if encoding != string(cmapi.PKCS1) && encoding != string(cmapi.PKCS8) {
